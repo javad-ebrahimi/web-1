@@ -65,7 +65,7 @@ function initThemeAndSidebar() {
         desktopNav.className = 'desktop-nav';
         desktopNav.innerHTML = `
             <div style="display: flex; flex-direction: column; gap: 5px; width: 100%;">
-                <a href="index.html" class="nav-item-home" title="خانه">🏠 <span>خانه</span></a>
+                <a href="app.html" class="nav-item-home" title="خانه">🏠 <span>خانه</span></a>
                 <a href="tasks.html" class="nav-item-home" title="کارها">📋 <span>کارها</span></a>
                 <a href="expenses.html" class="nav-item-home" title="هزینه‌ها">💰 <span>هزینه‌ها</span></a>
                 <a href="goals.html" class="nav-item-home" title="اهداف مالی">🎯 <span>اهداف</span></a>
@@ -87,7 +87,7 @@ function initThemeAndSidebar() {
         mobileHeader.innerHTML = `
             <button class="mobile-menu-btn">☰</button>
             <div class="mobile-title">مدیریت برنامه و هزینه</div>
-            <a href="index.html" class="mobile-logo-btn" title="بازگشت به خانه">🏠</a>
+            <a href="app.html" class="mobile-logo-btn" title="بازگشت به خانه">🏠</a>
         `;
         document.body.prepend(mobileHeader);
         
@@ -100,7 +100,7 @@ function initThemeAndSidebar() {
             <div class="mobile-menu-content">
                 <button class="mobile-menu-close" id="closeMobileMenu">✕</button>
                 <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;">
-                    <a href="index.html" class="nav-item-home" style="flex-direction: row;">🏠 <span>خانه</span></a>
+                    <a href="app.html" class="nav-item-home" style="flex-direction: row;">🏠 <span>خانه</span></a>
                     <a href="tasks.html" class="nav-item-home" style="flex-direction: row;">📋 <span>کارها</span></a>
                     <a href="expenses.html" class="nav-item-home" style="flex-direction: row;">💰 <span>هزینه‌ها</span></a>
                     <a href="goals.html" class="nav-item-home" style="flex-direction: row;">🎯 <span>اهداف</span></a>
@@ -184,4 +184,7 @@ if ('serviceWorker' in navigator) {
             .then(reg => console.log('✅ Service Worker registered:', reg.scope))
             .catch(err => console.error('❌ Service Worker failed:', err));
     });
+}
+function initCommon() {
+    if (typeof initThemeAndSidebar === 'function') initThemeAndSidebar();
 }

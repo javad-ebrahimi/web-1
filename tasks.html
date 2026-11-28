@@ -53,6 +53,10 @@
                 <input type="time" id="timeInput" style="flex: 1;">
                 <button id="addBtn" class="btn-primary" style="flex: 2;">+ افزودن</button>
             </div>
+            <label class="reminder-checkbox">
+                <input type="checkbox" id="reminderCheck">
+                <span>🔔 برای این کار یادآور تنظیم کن</span>
+            </label>
             <button id="recurringBtn" class="btn-secondary" style="width: 100%; margin-top: 10px;">🔁 تعریف کار تکراری</button>
         </div>
 
@@ -87,7 +91,11 @@
             <div class="modal-body">
                 <div class="form-group"><label>عنوان کار *</label><input type="text" id="recTitle" placeholder="مثلاً: ورزش"></div>
                 <div class="form-group"><label>ساعت (اختیاری)</label><input type="time" id="recTime"></div>
-                <div class="form-group">
+                <label class="reminder-checkbox">
+                    <input type="checkbox" id="recReminderCheck">
+                    <span>🔔 برای این کارها یادآور تنظیم کن</span>
+                </label>
+                <div class="form-group" style="margin-top: 15px;">
                     <label>نوع تکرار:</label>
                     <div class="radio-group" style="display: flex; flex-direction: column; gap: 8px; margin-top: 5px;">
                         <label><input type="radio" name="recType" value="range" checked> محدوده تاریخ</label>
@@ -97,8 +105,24 @@
                 </div>
                 <div id="recRangeSection" class="rec-section">
                     <div class="form-row" style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex:1;"><label>از</label><input type="date" id="recStartDate"></div>
-                        <div class="form-group" style="flex:1;"><label>تا</label><input type="date" id="recEndDate"></div>
+                        <div class="form-group" style="flex:1;">
+                            <label>از</label>
+                            <button type="button" class="shamsi-date-btn" id="recStartDateBtn">
+                                <span id="recStartDateText">انتخاب تاریخ...</span>
+                                <span>📅</span>
+                            </button>
+                            <input type="hidden" id="recStartDate">
+                            <div id="recStartCalendar" class="shamsi-calendar" style="display: none;"></div>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>تا</label>
+                            <button type="button" class="shamsi-date-btn" id="recEndDateBtn">
+                                <span id="recEndDateText">انتخاب تاریخ...</span>
+                                <span>📅</span>
+                            </button>
+                            <input type="hidden" id="recEndDate">
+                            <div id="recEndCalendar" class="shamsi-calendar" style="display: none;"></div>
+                        </div>
                     </div>
                 </div>
                 <div id="recWeekdaysSection" class="rec-section" style="display:none;">
@@ -114,16 +138,37 @@
                         </div>
                     </div>
                     <div class="form-row" style="display: flex; gap: 10px;">
-                        <div class="form-group" style="flex:1;"><label>از</label><input type="date" id="recWeekStart"></div>
-                        <div class="form-group" style="flex:1;"><label>تا</label><input type="date" id="recWeekEnd"></div>
+                        <div class="form-group" style="flex:1;">
+                            <label>از</label>
+                            <button type="button" class="shamsi-date-btn" id="recWeekStartBtn">
+                                <span id="recWeekStartText">انتخاب تاریخ...</span>
+                                <span>📅</span>
+                            </button>
+                            <input type="hidden" id="recWeekStart">
+                            <div id="recWeekStartCalendar" class="shamsi-calendar" style="display: none;"></div>
+                        </div>
+                        <div class="form-group" style="flex:1;">
+                            <label>تا</label>
+                            <button type="button" class="shamsi-date-btn" id="recWeekEndBtn">
+                                <span id="recWeekEndText">انتخاب تاریخ...</span>
+                                <span>📅</span>
+                            </button>
+                            <input type="hidden" id="recWeekEnd">
+                            <div id="recWeekEndCalendar" class="shamsi-calendar" style="display: none;"></div>
+                        </div>
                     </div>
                 </div>
                 <div id="recSpecificSection" class="rec-section" style="display:none;">
                     <div class="form-group"><label>روزهای خاص:</label>
                         <div style="display: flex; gap: 5px; margin-bottom: 10px;">
-                            <input type="date" id="recSpecificDate">
+                            <button type="button" class="shamsi-date-btn" id="recSpecificDateBtn" style="flex:1;">
+                                <span id="recSpecificDateText">انتخاب تاریخ...</span>
+                                <span>📅</span>
+                            </button>
+                            <input type="hidden" id="recSpecificDate">
                             <button type="button" id="addSpecificDateBtn" class="btn-primary" style="padding: 10px;">افزودن</button>
                         </div>
+                        <div id="recSpecificCalendar" class="shamsi-calendar" style="display: none;"></div>
                         <ul id="specificDatesList" style="list-style: none; padding: 0;"></ul>
                     </div>
                 </div>

@@ -8,8 +8,15 @@ const lowercaseCheck = document.getElementById("lowercase");
 const numbersCheck = document.getElementById("numbers");
 const symbolsCheck = document.getElementById("symbols");
 const generateBtn = document.getElementById("generateBtn");
-const strengthFill = document.getElementById("strengthFill");
 const strengthLabel = document.getElementById("strengthLabel");
+
+// پیدا کردن نوار قدرت — اگر نبود، می‌سازیم
+let strengthFill = document.getElementById("strengthFill");
+if (!strengthFill) {
+    // اگر وجود ندارد، از دکمه‌های اطراف پیدا می‌کنیم
+    const bar = document.querySelector("#strengthLabel")?.closest("div")?.querySelector("div div");
+    if (bar) strengthFill = bar;
+}
 
 const CHARS = {
     uppercase: "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
@@ -49,16 +56,41 @@ function generatePassword() {
 
 function updateStrength(charsetSize, length) {
     const entropy = length * Math.log2(charsetSize || 1);
-    let percent = 0; let level = ""; let label = "";
+    let percent = 0;
+    let level = "";
+    let label = "";
 
-    if (entropy < 40) { percent = 30; level = "weak"; label = "ضعیف"; }
-    else if (entropy < 70) { percent = 60; level = "medium"; label = "متوسط"; }
-    else { percent = 100; level = "strong"; label = "قوی"; }
+    if (entropy < 40) {
+        percent = 30;
+        level = "weak";
+        label = "ضعیف";
+    } else if (entropy < 70) {
+        percent = 60;
+        level = "medium";
+        label = "متوسط";
+    } else {
+        percent = 100;
+        level = "strong";
+        label = "قوی";
+    }
 
-    strengthFill.className = "strength-fill " + level;
-    strengthFill.style.width = percent + "%";
-    strengthLabel.className = "strength-label " + level;
-    strengthLabel.textContent = "قدرت رمز: " + label;
+    // اعمال مستقیم روی style — بدون اتکا به CSS
+    if (strengthFill) {
+        strengthFill.className = "strength-fill " + level;
+        strengthFill.style.width = percent + "%";
+        strengthFill.style.height = "100%";
+        strengthFill.style.borderRadius = "4px";
+        strengthFill.style.transition = "all 0.3s ease";
+        if (level === "weak") strengthFill.style.background = "#ff3b30";
+        else if (level === "medium") strengthFill.style.background = "#ff9500";
+        else strengthFill.style.background = "#34c759";
+    }
+
+    if (strengthLabel) {
+        strengthLabel.className = "strength-label " + level;
+        strengthLabel.textContent = "قدرت رمز: " + label;
+        strengthLabel.style.color = level === "weak" ? "#ff3b30" : level === "medium" ? "#ff9500" : "#34c759";
+    }
 }
 
 function copyPassword() {
@@ -72,12 +104,21 @@ function copyPassword() {
             copyBtn.textContent = "📋";
             copyBtn.classList.remove("copied");
         }, 1500);
+    }).catch(function() {
+        const textarea = document.createElement("textarea");
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        try { document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(textarea);
     });
 }
 
-// ===== 🌟 شروع نهایی (بعد از لود کامل DOM) =====
+// ===== شروع نهایی =====
 document.addEventListener("DOMContentLoaded", function() {
     if (typeof initCommon === 'function') initCommon();
+    if (typeof initThemeAndSidebar === 'function') initThemeAndSidebar();
+
     generatePassword();
 
     lengthInput.addEventListener("input", function() {

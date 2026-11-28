@@ -7,26 +7,18 @@
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/misc/Farsi-Digits/font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
 
     <main class="main-content">
 
-        <!-- هدر -->
-        <header class="page-header" style="margin-bottom: 15px;">
-            <div>
-                <h1>داشبورد</h1>
-            </div>
-            <button id="themeBtn" class="theme-btn" style="background:white; border:1px solid #e5e5ea; width:44px; height:44px; border-radius:50%; cursor:pointer; font-size:20px;">🌙</button>
-        </header>
-
-        <!-- ═══════ ۱. بنر خوش‌آمد ═══════ -->
-        <header class="hero-banner">
+        <header class="hero-banner" style="position: relative;">
+            <button id="themeBtn" class="theme-btn" style="position: absolute; top: 15px; left: 15px; background: rgba(255,255,255,0.25); border: 1px solid rgba(255,255,255,0.4); width: 40px; height: 40px; border-radius: 50%; cursor: pointer; font-size: 18px; backdrop-filter: blur(10px); z-index: 2;">🌙</button>
             <h1 id="greetingText">سلام 👋</h1>
             <p id="currentDate">تاریخ امروز</p>
         </header>
 
-        <!-- هشدار پشتیبان‌گیری -->
         <div class="backup-banner" id="backupBanner" style="display: none;">
             <div class="backup-banner-icon">💾</div>
             <div class="backup-banner-text">
@@ -39,7 +31,6 @@
             </div>
         </div>
 
-        <!-- ═══════ ۲. حلقه پیشرفت ═══════ -->
         <div class="progress-card">
             <div class="progress-ring-wrap">
                 <svg class="progress-ring" viewBox="0 0 120 120">
@@ -67,26 +58,29 @@
             </div>
         </div>
 
-        <!-- ═══════ ۳. کارت‌های امروز و هزینه امروز ═══════ -->
+        <!-- ═══════ ۳. کارت‌های امروز و هزینه امروز (با مدیریت سریع) ═══════ -->
         <div class="two-col-grid">
+            <!-- کارت کارهای امروز -->
             <div class="app-card">
                 <div class="card-header-row">
                     <div class="app-card-title" style="margin:0;">📋 امروز</div>
                     <a href="tasks.html" class="card-link">مشاهده ←</a>
                 </div>
                 <ul id="homeTaskList" class="mini-task-list"></ul>
+                <button class="home-add-btn" id="homeAddTaskBtn">+ افزودن کار</button>
             </div>
 
+            <!-- کارت هزینه امروز -->
             <div class="app-card">
                 <div class="card-header-row">
                     <div class="app-card-title" style="margin:0;">💰 هزینه امروز</div>
                     <a href="expenses.html" class="card-link">مشاهده ←</a>
                 </div>
                 <div id="homeExpensesList" class="mini-expense-list"></div>
+                <button class="home-add-btn" id="homeAddExpenseBtn">+ ثبت هزینه</button>
             </div>
         </div>
 
-        <!-- ═══════ ۴. یادداشت‌های اخیر ═══════ -->
         <div class="app-card">
             <div class="card-header-row">
                 <div class="app-card-title" style="margin:0;">📝 یادداشت‌های اخیر</div>
@@ -95,7 +89,6 @@
             <div id="homeNotesList" class="mini-notes-list"></div>
         </div>
 
-        <!-- ═══════ ۵. ابزارها ═══════ -->
         <h2 class="tools-title">ابزارهای من</h2>
         <div class="tools-grid">
             <a href="tasks.html" class="tool-card"><div class="tool-icon">📋</div><div class="tool-title">کارها</div></a>
@@ -113,6 +106,36 @@
 
     </main>
 
+    <!-- دکمه شناور چت‌بات -->
+    <button id="chatbotBtn" class="chatbot-fab" title="دستیار مالی">🤖</button>
+
+    <!-- مودال چت‌بات -->
+    <div class="chatbot-modal" id="chatbotModal">
+        <div class="chatbot-container">
+            <div class="chatbot-header">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="font-size: 24px;">🤖</span>
+                    <div>
+                        <div style="font-weight: 800; font-size: 15px; color: #1d1d1f;">دستیار مالی</div>
+                        <div style="font-size: 11px; color: #34c759;">● آنلاین</div>
+                    </div>
+                </div>
+                <button id="closeChatbot" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #86868b;">✕</button>
+            </div>
+            <div class="chatbot-messages" id="chatbotMessages"></div>
+            <div class="chatbot-input-row">
+                <input type="text" id="chatbotInput" placeholder="سوالی داری؟ مثلاً: این ماه چقدر خرج کردم؟">
+                <button id="chatbotSend" class="chatbot-send-btn">➤</button>
+            </div>
+            <div class="chatbot-suggestions" id="chatbotSuggestions">
+                <button class="suggestion-chip" data-q="این ماه چقدر خرج کردم؟">💰 این ماه چقدر خرج کردم؟</button>
+                <button class="suggestion-chip" data-q="بیشترین هزینه‌ام کجاست؟">📊 بیشترین هزینه‌ام کجاست؟</button>
+                <button class="suggestion-chip" data-q="چند درصد بودجه رفته؟">🎯 چند درصد بودجه رفته؟</button>
+                <button class="suggestion-chip" data-q="وضعیت کارهام چطوره؟">✅ وضعیت کارهام چطوره؟</button>
+            </div>
+        </div>
+    </div>
+
     <!-- مودال جمله روز -->
     <div class="quote-modal" id="quoteModal">
         <div class="quote-modal-content">
@@ -120,6 +143,52 @@
             <h2 class="quote-modal-title">جمله امروز</h2>
             <p class="quote-modal-text" id="quoteText">در حال بارگذاری...</p>
             <button class="quote-modal-btn" id="closeQuoteBtn">برو بریم 🚀</button>
+        </div>
+    </div>
+
+    <!-- مودال سریع افزودن کار -->
+    <div class="modal" id="quickTaskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 style="font-size: 16px;">➕ افزودن کار</h2>
+                <button id="closeQuickTask" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>عنوان کار</label>
+                    <input type="text" id="quickTaskInput" placeholder="چه کاری داری؟">
+                </div>
+                <div class="form-group">
+                    <label>ساعت (اختیاری)</label>
+                    <input type="time" id="quickTaskTime">
+                </div>
+                <button id="quickTaskSave" class="btn-primary" style="width:100%;">افزودن</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- مودال سریع افزودن هزینه -->
+    <div class="modal" id="quickExpenseModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 style="font-size: 16px;">➕ ثبت هزینه</h2>
+                <button id="closeQuickExpense" style="background:none; border:none; font-size:20px; cursor:pointer;">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>توضیح</label>
+                    <input type="text" id="quickExpenseDesc" placeholder="مثلاً: ناهار">
+                </div>
+                <div class="form-group">
+                    <label>دسته‌بندی</label>
+                    <select id="quickExpenseCategory"></select>
+                </div>
+                <div class="form-group">
+                    <label>مبلغ (ریال)</label>
+                    <input type="text" id="quickExpenseAmount" placeholder="مثلاً: 150,000" inputmode="numeric">
+                </div>
+                <button id="quickExpenseSave" class="btn-primary" style="width:100%; background:#34c759;">ثبت هزینه</button>
+            </div>
         </div>
     </div>
 

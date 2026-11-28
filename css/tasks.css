@@ -12,12 +12,21 @@
     margin-bottom: 10px;
     border: 1px solid #e5e5ea;
     transition: all 0.2s;
+    cursor: grab;
+    user-select: none;
 }
 
 #taskList li:hover {
     background: #ffffff;
     border-color: #0071e3;
     box-shadow: 0 4px 12px rgba(0, 113, 227, 0.08);
+}
+
+#taskList li.dragging {
+    opacity: 0.4;
+    transform: scale(0.98);
+    background: #e8f0fe !important;
+    border-color: #0071e3 !important;
 }
 
 /* ══════════════════════════════════════════ */
@@ -43,9 +52,23 @@
     border-radius: 20px;
     overflow: hidden;
     box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
 }
-.modal-header { padding: 20px; border-bottom: 1px solid #f5f5f7; display: flex; justify-content: space-between; align-items: center; }
-.modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+.modal-header {
+    padding: 20px;
+    border-bottom: 1px solid #f5f5f7;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+}
+.modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+}
 
 /* فرم‌های داخل مودال */
 .form-group { margin-bottom: 15px; }
@@ -53,7 +76,176 @@
 .rec-section { background: #f8f9fc; padding: 12px; border-radius: 12px; margin-bottom: 15px; }
 
 /* ══════════════════════════════════════════ */
-/* ═══════ بخش دستاوردها (داخل کشو) ═══════ */
+/* ═══════ چک‌باکس یادآور ═══════ */
+/* ══════════════════════════════════════════ */
+
+.reminder-checkbox {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 12px !important;
+    padding: 12px 15px !important;
+    background: #f8f9fc !important;
+    border: 1px solid #e5e5ea !important;
+    border-radius: 12px !important;
+    cursor: pointer !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #555 !important;
+    transition: all 0.2s !important;
+}
+
+.reminder-checkbox:hover {
+    background: #e8f0fe !important;
+    border-color: #0071e3 !important;
+}
+
+.reminder-checkbox input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    accent-color: #ff9500 !important;
+    margin: 0 !important;
+    cursor: pointer !important;
+    flex-shrink: 0 !important;
+}
+
+.reminder-checkbox:has(input:checked) {
+    background: #fff4e6 !important;
+    border-color: #ff9500 !important;
+    color: #b45309 !important;
+}
+
+/* ══════════════════════════════════════════ */
+/* ═══════ badge یادآور روی کار ═══════ */
+/* ══════════════════════════════════════════ */
+
+.task-reminder-badge {
+    font-size: 14px;
+    margin-right: 6px;
+    opacity: 0.8;
+    animation: bellShake 2s ease-in-out infinite;
+    display: inline-block;
+}
+
+@keyframes bellShake {
+    0%, 100% { transform: rotate(0); }
+    10%, 30% { transform: rotate(-10deg); }
+    20% { transform: rotate(10deg); }
+}
+
+/* ══════════════════════════════════════════ */
+/* ═══════ Drag Handle ═══════ */
+/* ══════════════════════════════════════════ */
+
+.drag-handle {
+    color: #86868b;
+    font-size: 18px;
+    cursor: grab;
+    padding: 0 4px;
+    line-height: 1;
+    user-select: none;
+    transition: color 0.2s;
+}
+
+.drag-handle:hover {
+    color: #0071e3;
+}
+
+#taskList li:active .drag-handle {
+    cursor: grabbing;
+}
+
+/* ══════════════════════════════════════════ */
+/* ═══════ دکمه ویرایش ═══════ */
+/* ══════════════════════════════════════════ */
+
+.edit-btn {
+    background: transparent;
+    border: none;
+    color: #0071e3;
+    cursor: pointer;
+    font-size: 16px;
+    padding: 4px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+}
+
+.edit-btn:hover {
+    background: #e8f0fe;
+}
+
+/* ══════════════════════════════════════════ */
+/* ═══════ روزهای هفته ═══════ */
+/* ══════════════════════════════════════════ */
+
+.weekdays-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    margin-top: 8px !important;
+}
+
+.weekdays-grid label {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    background: #ffffff !important;
+    border: 1px solid #e5e5ea !important;
+    border-radius: 10px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    color: #1d1d1f !important;
+    cursor: pointer !important;
+    transition: all 0.15s !important;
+    margin: 0 !important;
+}
+
+.weekdays-grid label:hover {
+    background: #f8f9fc !important;
+    border-color: #0071e3 !important;
+}
+
+.weekdays-grid label input[type="checkbox"] {
+    width: 18px !important;
+    height: 18px !important;
+    accent-color: #0071e3 !important;
+    margin: 0 !important;
+    flex-shrink: 0 !important;
+    cursor: pointer !important;
+}
+
+.weekdays-grid label:has(input:checked) {
+    background: #e8f0fe !important;
+    border-color: #0071e3 !important;
+    color: #0071e3 !important;
+}
+
+/* ══════════════════════════════════════════ */
+/* ═══════ تقویم شمسی ═══════ */
+/* ══════════════════════════════════════════ */
+
+.shamsi-date-btn {
+    width: 100%; padding: 14px 16px; background: #f5f5f7; border: 1px solid #e5e5ea;
+    border-radius: 12px; font-family: inherit; font-size: 14px; font-weight: 700;
+    color: #1d1d1f; cursor: pointer; display: flex; justify-content: space-between;
+    align-items: center; transition: all 0.2s;
+}
+.shamsi-date-btn:hover { border-color: #0071e3; }
+.shamsi-calendar { margin-top: 10px; background: #ffffff; border: 1px solid #e5e5ea; border-radius: 16px; padding: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+.shamsi-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+.shamsi-header button { background: #f5f5f7; border: none; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; color: #0071e3; font-family: inherit; font-size: 14px; }
+.shamsi-header button:hover { background: #e8f0fe; }
+.shamsi-month-year { font-weight: 800; font-size: 14px; color: #1d1d1f; }
+.shamsi-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 8px; text-align: center; font-size: 11px; font-weight: 700; color: #86868b; }
+.shamsi-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.shamsi-day { aspect-ratio: 1; border: none; background: #f8f9fc; border-radius: 8px; font-family: inherit; font-size: 13px; font-weight: 700; color: #1d1d1f; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.15s; }
+.shamsi-day:hover { background: #e8f0fe; color: #0071e3; }
+.shamsi-day.selected { background: #0071e3; color: white; }
+.shamsi-day.empty { background: transparent; cursor: default; }
+
+/* ══════════════════════════════════════════ */
+/* ═══════ دستاوردها ═══════ */
 /* ══════════════════════════════════════════ */
 
 .achievements-header {
@@ -112,23 +304,12 @@ body.dark .next-achievement {
     border-color: #334155;
 }
 
-.next-ach-icon {
-    font-size: 20px;
-    flex-shrink: 0;
-}
-
-.next-ach-text {
-    font-size: 13px;
-    font-weight: 700;
-    color: #555;
-}
-
-body.dark .next-ach-text {
-    color: #cbd5e1;
-}
+.next-ach-icon { font-size: 20px; flex-shrink: 0; }
+.next-ach-text { font-size: 13px; font-weight: 700; color: #555; }
+body.dark .next-ach-text { color: #cbd5e1; }
 
 /* ══════════════════════════════════════════ */
-/* ═══════ Toast (پیام تبریک سراسری) ═══════ */
+/* ═══════ Toast ═══════ */
 /* ══════════════════════════════════════════ */
 
 .achievement-toast {
@@ -166,47 +347,64 @@ body.dark .next-ach-text {
     50% { transform: translateY(-5px) rotate(5deg); }
 }
 
-.toast-content {
-    flex: 1;
-}
-
-.toast-label {
-    font-size: 11px;
-    color: #ffd700;
-    font-weight: 700;
-    letter-spacing: 1px;
-    margin-bottom: 3px;
-}
-
-.toast-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 2px;
-}
-
-.toast-desc {
-    font-size: 12px;
-    color: rgba(255,255,255,0.7);
-}
+.toast-content { flex: 1; }
+.toast-label { font-size: 11px; color: #ffd700; font-weight: 700; letter-spacing: 1px; margin-bottom: 3px; }
+.toast-title { font-size: 15px; font-weight: 800; color: white; margin-bottom: 2px; }
+.toast-desc { font-size: 12px; color: rgba(255,255,255,0.7); }
 
 /* ══════════════════════════════════════════ */
-/* ═══════ حالت تاریک (مودال‌ها) ═══════ */
+/* ═══════ حالت تاریک ═══════ */
 /* ══════════════════════════════════════════ */
 
-body.dark .modal-content {
-    background: #1e293b;
-    border: 1px solid #334155;
+body.dark .modal-content { background: #1e293b; border: 1px solid #334155; }
+body.dark .modal-header { border-bottom-color: #334155; }
+body.dark .modal-header h2 { color: #f8fafc; }
+body.dark .form-group label { color: #cbd5e1; }
+body.dark .rec-section { background: #0f172a; }
+
+body.dark .reminder-checkbox {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #cbd5e1 !important;
 }
-body.dark .modal-header {
-    border-bottom-color: #334155;
+body.dark .reminder-checkbox:hover {
+    background: #1e293b !important;
+    border-color: #ff9500 !important;
 }
-body.dark .modal-header h2 {
-    color: #f8fafc;
+body.dark .reminder-checkbox:has(input:checked) {
+    background: #422006 !important;
+    border-color: #f59e0b !important;
+    color: #fcd34d !important;
 }
-body.dark .form-group label {
-    color: #cbd5e1;
+
+body.dark .weekdays-grid label {
+    background: #0f172a !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
 }
-body.dark .rec-section {
-    background: #0f172a;
-}   
+body.dark .weekdays-grid label:hover {
+    background: #1e293b !important;
+    border-color: #3b82f6 !important;
+}
+body.dark .weekdays-grid label:has(input:checked) {
+    background: #1e3a5f !important;
+    border-color: #3b82f6 !important;
+    color: #60a5fa !important;
+}
+
+body.dark .shamsi-date-btn { background: #1e293b; border-color: #334155; color: #f8fafc; }
+body.dark .shamsi-calendar { background: #1e293b; border-color: #334155; }
+body.dark .shamsi-header button { background: #334155; color: #60a5fa; }
+body.dark .shamsi-month-year { color: #f8fafc; }
+body.dark .shamsi-day { background: #0f172a; color: #e2e8f0; }
+body.dark .shamsi-day:hover { background: #334155; color: #60a5fa; }
+body.dark .shamsi-day.selected { background: #3b82f6; color: white; }
+
+body.dark .drag-handle { color: #94a3b8; }
+body.dark .drag-handle:hover { color: #60a5fa; }
+body.dark .edit-btn { color: #60a5fa; }
+body.dark .edit-btn:hover { background: #334155; }
+body.dark #taskList li.dragging {
+    background: #334155 !important;
+    border-color: #3b82f6 !important;
+}

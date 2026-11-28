@@ -1,7 +1,8 @@
-const CACHE_NAME = 'barnameh-cache-v1';
+const CACHE_NAME = 'barnameh-cache-v2';
 const ASSETS = [
     './',
     './index.html',
+    './app.html',
     './tasks.html',
     './expenses.html',
     './goals.html',
@@ -13,7 +14,11 @@ const ASSETS = [
     './memory.html',
     './qrcode.html',
     './settings.html',
+    './manifest.json',
+    './icon-192.png',
+    './icon-512.png',
     './css/theme.css',
+    './css/landing.css',
     './css/dashboard.css',
     './css/tasks.css',
     './css/expenses.css',
@@ -44,7 +49,9 @@ const ASSETS = [
 self.addEventListener('install', (e) => {
     e.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            return cache.addAll(ASSETS);
+            return cache.addAll(ASSETS).catch((err) => {
+                console.warn('Some assets failed to cache:', err);
+            });
         })
     );
     self.skipWaiting();

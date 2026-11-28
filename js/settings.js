@@ -15,8 +15,13 @@ document.addEventListener("DOMContentLoaded", function() {
                 tasks: JSON.parse(localStorage.getItem("tasks")) || [],
                 expenses: JSON.parse(localStorage.getItem("expenses")) || [],
                 notes: JSON.parse(localStorage.getItem("notes")) || [],
+                goals: JSON.parse(localStorage.getItem("goals")) || [],
+                expenseCategories: JSON.parse(localStorage.getItem("expenseCategories")) || [],
                 budget: localStorage.getItem("budget") || "0",
-                theme: localStorage.getItem("theme") || "light"
+                theme: localStorage.getItem("theme") || "light",
+                unlockedAchievements: JSON.parse(localStorage.getItem("unlockedAchievements")) || [],
+                memoryBest: localStorage.getItem("memoryBest") || null,
+                lastBackupDate: localStorage.getItem("lastBackupDate") || null
             };
 
             const jsonString = JSON.stringify(data, null, 2);
@@ -31,10 +36,9 @@ document.addEventListener("DOMContentLoaded", function() {
 
             URL.revokeObjectURL(url);
 
-            // ثبت تاریخ آخرین پشتیبان‌گیری
             localStorage.setItem("lastBackupDate", new Date().toISOString());
 
-            alert("فایل پشتیبان (شامل کارها، هزینه‌ها، یادداشت‌ها و بودجه) دانلود شد ✅");
+            alert("فایل پشتیبان (شامل کارها، هزینه‌ها، یادداشت‌ها، اهداف، بودجه و دستاوردها) دانلود شد ✅");
         });
     }
 
@@ -66,8 +70,12 @@ document.addEventListener("DOMContentLoaded", function() {
                     if (data.tasks) localStorage.setItem("tasks", JSON.stringify(data.tasks));
                     if (data.expenses) localStorage.setItem("expenses", JSON.stringify(data.expenses));
                     if (data.notes) localStorage.setItem("notes", JSON.stringify(data.notes));
+                    if (data.goals) localStorage.setItem("goals", JSON.stringify(data.goals));
+                    if (data.expenseCategories) localStorage.setItem("expenseCategories", JSON.stringify(data.expenseCategories));
                     if (data.budget) localStorage.setItem("budget", data.budget);
                     if (data.theme) localStorage.setItem("theme", data.theme);
+                    if (data.unlockedAchievements) localStorage.setItem("unlockedAchievements", JSON.stringify(data.unlockedAchievements));
+                    if (data.memoryBest) localStorage.setItem("memoryBest", data.memoryBest);
 
                     alert("بازیابی با موفقیت انجام شد! ✅\nصفحه دوباره بارگذاری می‌شود.");
                     location.reload();
@@ -94,8 +102,12 @@ document.addEventListener("DOMContentLoaded", function() {
             localStorage.removeItem("tasks");
             localStorage.removeItem("expenses");
             localStorage.removeItem("notes");
+            localStorage.removeItem("goals");
+            localStorage.removeItem("expenseCategories");
             localStorage.removeItem("budget");
             localStorage.removeItem("lastBackupDate");
+            localStorage.removeItem("unlockedAchievements");
+            localStorage.removeItem("memoryBest");
 
             alert("تمام اطلاعات پاک شد.");
             location.reload();

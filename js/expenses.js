@@ -671,8 +671,6 @@ document.addEventListener("DOMContentLoaded", function() {
     
     if (typeof initThemeAndSidebar === 'function') initThemeAndSidebar();
 
-   
-
     updateCategorySelects();
     
     updateDateLabel();
@@ -727,7 +725,6 @@ document.addEventListener("DOMContentLoaded", function() {
     });
 
     closeFilterBtn.addEventListener("click", function() {
-        // ذخیره فیلترهای نهایی و اعمال روی صفحه اصلی
         searchQuery = searchInput.value;
         filterCategory = filterCategorySelect.value;
         filterChips.forEach(c => {
@@ -740,7 +737,7 @@ document.addEventListener("DOMContentLoaded", function() {
 
     filterModal.addEventListener("click", e => { 
         if (e.target === filterModal) {
-            closeFilterBtn.click(); // همون رفتار دکمه بستن
+            closeFilterBtn.click();
         }
     });
 
@@ -763,12 +760,12 @@ document.addEventListener("DOMContentLoaded", function() {
     budgetModal.addEventListener("click", e => { if (e.target === budgetModal) closeBudgetModal(); });
     budgetInput.addEventListener("input", function() { this.value = formatInputNumber(this.value); });
 
-    // مودال آمار و مقایسه
-    openStatsBtn.addEventListener("click", function() { statsModal.classList.add("active"); setTimeout(updateCharts, 100); });
-    closeStatsBtn.addEventListener("click", () => statsModal.classList.remove("active"));
-    statsModal.addEventListener("click", e => { if (e.target === statsModal) statsModal.classList.remove("active"); });
+    // مودال آمار و مقایسه (با محافظت در برابر null)
+    if (openStatsBtn) openStatsBtn.addEventListener("click", function() { statsModal.classList.add("active"); setTimeout(updateCharts, 100); });
+    if (closeStatsBtn) closeStatsBtn.addEventListener("click", () => statsModal.classList.remove("active"));
+    if (statsModal) statsModal.addEventListener("click", e => { if (e.target === statsModal) statsModal.classList.remove("active"); });
 
-    openCompareBtn.addEventListener("click", () => compareModal.classList.add("active"));
-    closeCompareBtn.addEventListener("click", () => compareModal.classList.remove("active"));
-    compareModal.addEventListener("click", e => { if (e.target === compareModal) compareModal.classList.remove("active"); });
+    if (openCompareBtn) openCompareBtn.addEventListener("click", () => compareModal.classList.add("active"));
+    if (closeCompareBtn) closeCompareBtn.addEventListener("click", () => compareModal.classList.remove("active"));
+    if (compareModal) compareModal.addEventListener("click", e => { if (e.target === compareModal) compareModal.classList.remove("active"); });
 });

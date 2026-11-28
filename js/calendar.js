@@ -1,38 +1,71 @@
 // ===== متغیرهای سراسری =====
 let tasks = [];
 let expenses = [];
-let currentYear = new Date().getFullYear();
-let currentMonth = new Date().getMonth();
-let selectedDate = null;
+let currentYear = 0;   // سال شمسی
+let currentMonth = 0;  // ماه شمسی (0 = فروردین)
+let selectedDate = null; // تاریخ به صورت "YYYY-MM-DD" میلادی (برای هماهنگی با ذخیره‌سازی)
 
 const weekdays = ["شنبه", "یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه"];
+const shamsiMonths = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 
 // ===== المان‌ها =====
 const monthLabel = document.getElementById("monthLabel");
 const calendarGrid = document.getElementById("calendarGrid");
 const dayInfo = document.getElementById("dayInfo");
 
-// ===== توابع تقویم =====
-function formatDate(year, month, day) {
-    const m = String(month + 1).padStart(2, "0");
-    const d = String(day).padStart(2, "0");
-    return `${year}-${m}-${d}`;
+// ===== توابع کمکی برای تقویم شمسی =====
+
+// تبدیل تاریخ میلادی به اجزای شمسی
+function getShamsiParts(date) {
+    const fmt = new Intl.DateTimeFormat('en-US-u-ca-persian', {
+        year: 'numeric', month: 'numeric', day: 'numeric'
+    });
+    const parts = fmt.formatToParts(date);
+    const result = {};
+    parts.forEach(p => { if (p.type !== 'literal') result[p.type] = parseInt(p.value); });
+    return result; // { year, month, day }
 }
 
+// تبدیل سال/ماه/روز شمسی به Date میلادی (با استفاده از یک تاریخ مرجع)
+function shamsiToDate(jy, jm, jd) {
+    // یک تخمین اولیه می‌زنیم و بعد با فرمت‌کردن دقیق می‌کنیم
+    let guess = new Date(jy + 621, jm - 1, jd);
+    // تصحیح: اگر شمسیِ guess با ورودی فرق داشت، اختلاف روز را جبران می‌کنیم
+    for (let i = 0; i < 5; i++) {
+        const parts = getShamsiParts(guess);
+        const diff = (jy - parts.year) * 365 + (jm - parts.month) * 30 + (jd - parts.day);
+        if (diff === 0) break;
+        guess.setDate(guess.getDate() + diff);
+    }
+    return guess;
+}
+
+// تعداد روزهای یک ماه شمسی
+function getShamsiDaysInMonth(jy, jm) {
+    if (jm <= 6) return 31;
+    if (jm <= 11) return 30;
+    // اسفند: بررسی کبیسه
+    const d1 = shamsiToDate(jy, 12, 1);
+    const d2 = shamsiToDate(jy + 1, 1, 1);
+    return Math.round((d2 - d1) / 86400000);
+}
+
+// روز هفته اول ماه شمسی (0 = شنبه)
+function getShamsiFirstDayOfWeek(jy, jm) {
+    const date = shamsiToDate(jy, jm, 1);
+    let day = date.getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+    return (day + 1) % 7; // تبدیل به 0=Sat, 1=Sun, ..., 6=Fri
+}
+
+// ===== توابع تقویم =====
 function renderCalendar() {
     calendarGrid.innerHTML = "";
 
-    const monthName = new Date(currentYear, currentMonth, 1).toLocaleDateString("fa-IR", {
-        year: "numeric",
-        month: "long"
-    });
-    
-    monthLabel.textContent = monthName;
-    monthLabel.className = "calendar-month-label"; 
+    // عنوان ماه و سال شمسی
+    monthLabel.textContent = `${shamsiMonths[currentMonth]} ${currentYear}`;
 
-    const firstDay = new Date(currentYear, currentMonth, 1).getDay();
-    let startOffset = (firstDay + 1) % 7;
-    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const daysInMonth = getShamsiDaysInMonth(currentYear, currentMonth + 1);
+    const startOffset = getShamsiFirstDayOfWeek(currentYear, currentMonth + 1);
 
     // سرصفحه روزهای هفته
     const weekdaysRow = document.createElement("div");
@@ -59,14 +92,22 @@ function renderCalendar() {
         const btn = document.createElement("button");
         btn.className = "calendar-day";
 
-        const dateStr = formatDate(currentYear, currentMonth, day);
         const dayNum = document.createElement("span");
         dayNum.textContent = day;
         btn.appendChild(dayNum);
 
-        if (dateStr === getTodayString()) btn.classList.add("today");
+        // تاریخ میلادی متناظر برای تطبیق با tasks/expenses
+        const gDate = shamsiToDate(currentYear, currentMonth + 1, day);
+        const dateStr = `${gDate.getFullYear()}-${String(gDate.getMonth() + 1).padStart(2, "0")}-${String(gDate.getDate()).padStart(2, "0")}`;
+
+        // امروز
+        const todayParts = getShamsiParts(new Date());
+        if (currentYear === todayParts.year && currentMonth + 1 === todayParts.month && day === todayParts.day) {
+            btn.classList.add("today");
+        }
         if (dateStr === selectedDate) btn.classList.add("selected");
 
+        // نقطه‌ها
         const dayTasks = tasks.filter(t => t.date === dateStr);
         const dayExpenses = expenses.filter(e => e.date === dateStr);
 
@@ -99,7 +140,11 @@ function renderCalendar() {
 function showDayInfo(dateStr) {
     const dayTasks = tasks.filter(t => t.date === dateStr);
     const dayExpenses = expenses.filter(e => e.date === dateStr);
-    const persianDate = toPersianDate(dateStr);
+
+    // نمایش تاریخ شمسی
+    const gDate = new Date(dateStr + "T00:00:00");
+    const parts = getShamsiParts(gDate);
+    const persianDate = `${parts.day} ${shamsiMonths[parts.month - 1]} ${parts.year}`;
 
     let html = `<div class="day-info-title">${persianDate}</div>`;
 
@@ -109,7 +154,6 @@ function showDayInfo(dateStr) {
         return;
     }
 
-    // کارها
     if (dayTasks.length > 0) {
         html += `<div style="margin-bottom: 15px;">`;
         html += `<h4 style="font-size: 13px; margin-bottom: 8px; color: #888;">📋 کارها (${dayTasks.length})</h4>`;
@@ -123,7 +167,6 @@ function showDayInfo(dateStr) {
         html += `</ul></div>`;
     }
 
-    // هزینه‌ها
     if (dayExpenses.length > 0) {
         let total = 0;
         html += `<div>`;
@@ -145,34 +188,29 @@ function showDayInfo(dateStr) {
     dayInfo.innerHTML = html;
 }
 
-// ===== 🌟 شروع نهایی (بعد از لود کامل DOM) =====
+// ===== شروع نهایی =====
 document.addEventListener("DOMContentLoaded", function() {
-    // ۱. خواندن داده‌ها
     tasks = JSON.parse(localStorage.getItem("tasks")) || [];
     expenses = JSON.parse(localStorage.getItem("expenses")) || [];
 
-    // ۲. اجرای تم
-    if (typeof initCommon === 'function') initCommon();
+    if (typeof initThemeAndSidebar === 'function') initThemeAndSidebar();
 
-    // ۳. نمایش اولیه تقویم
+    // شروع از ماه جاری شمسی
+    const todayParts = getShamsiParts(new Date());
+    currentYear = todayParts.year;
+    currentMonth = todayParts.month - 1; // 0-based
+
     renderCalendar();
 
-    // ۴. اتصال دکمه‌های تغییر ماه
     document.getElementById("prevMonthBtn").addEventListener("click", function() {
         currentMonth--;
-        if (currentMonth < 0) {
-            currentMonth = 11;
-            currentYear--;
-        }
+        if (currentMonth < 0) { currentMonth = 11; currentYear--; }
         renderCalendar();
     });
 
     document.getElementById("nextMonthBtn").addEventListener("click", function() {
         currentMonth++;
-        if (currentMonth > 11) {
-            currentMonth = 0;
-            currentYear++;
-        }
+        if (currentMonth > 11) { currentMonth = 0; currentYear++; }
         renderCalendar();
     });
 });
