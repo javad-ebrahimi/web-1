@@ -58,9 +58,7 @@
             </div>
         </div>
 
-        <!-- ═══════ ۳. کارت‌های امروز و هزینه امروز (با مدیریت سریع) ═══════ -->
         <div class="two-col-grid">
-            <!-- کارت کارهای امروز -->
             <div class="app-card">
                 <div class="card-header-row">
                     <div class="app-card-title" style="margin:0;">📋 امروز</div>
@@ -70,7 +68,6 @@
                 <button class="home-add-btn" id="homeAddTaskBtn">+ افزودن کار</button>
             </div>
 
-            <!-- کارت هزینه امروز -->
             <div class="app-card">
                 <div class="card-header-row">
                     <div class="app-card-title" style="margin:0;">💰 هزینه امروز</div>
@@ -123,6 +120,13 @@
                 <button id="closeChatbot" style="background: none; border: none; font-size: 20px; cursor: pointer; color: #86868b;">✕</button>
             </div>
             <div class="chatbot-messages" id="chatbotMessages"></div>
+            <!-- دکمه‌های سریع -->
+            <div class="chatbot-quick-actions" id="chatbotQuickActions">
+                <button class="quick-action-chip" data-action="add-expense">💰 ثبت هزینه</button>
+                <button class="quick-action-chip" data-action="add-income">💵 ثبت درآمد</button>
+                <button class="quick-action-chip" data-action="set-budget">🎯 تنظیم بودجه</button>
+                <button class="quick-action-chip" data-action="show-stats">📊 دیدن آمار</button>
+            </div>
             <div class="chatbot-input-row">
                 <input type="text" id="chatbotInput" placeholder="سوالی داری؟ مثلاً: این ماه چقدر خرج کردم؟">
                 <button id="chatbotSend" class="chatbot-send-btn">➤</button>
@@ -132,6 +136,7 @@
                 <button class="suggestion-chip" data-q="بیشترین هزینه‌ام کجاست؟">📊 بیشترین هزینه‌ام کجاست؟</button>
                 <button class="suggestion-chip" data-q="چند درصد بودجه رفته؟">🎯 چند درصد بودجه رفته؟</button>
                 <button class="suggestion-chip" data-q="وضعیت کارهام چطوره؟">✅ وضعیت کارهام چطوره؟</button>
+                <button class="suggestion-chip" data-q="چطور می‌تونم بیشتر پس‌انداز کنم؟">💡 چطور پس‌انداز کنم؟</button>
             </div>
         </div>
     </div>

@@ -340,7 +340,7 @@ function initQuickModals() {
     if (quickExpenseDesc) quickExpenseDesc.addEventListener("keypress", e => { if (e.key === "Enter") quickExpenseSave.click(); });
 }
 
-// ===== چت‌بات دستیار مالی (با محاسبات شمسی) =====
+// ===== چت‌بات دستیار مالی =====
 function initChatbot() {
     const fab = document.getElementById("chatbotBtn");
     const modal = document.getElementById("chatbotModal");
@@ -349,14 +349,23 @@ function initChatbot() {
     const sendBtn = document.getElementById("chatbotSend");
     const messages = document.getElementById("chatbotMessages");
     const suggestions = document.getElementById("chatbotSuggestions");
+    const quickActions = document.getElementById("chatbotQuickActions");
 
     if (!fab || !modal) return;
+
+    let chatContext = {
+        lastTopic: null,
+        lastAmount: null,
+        lastCategory: null
+    };
 
     fab.addEventListener("click", function() {
         modal.classList.add("active");
         setTimeout(() => input.focus(), 300);
         if (messages.children.length === 0) {
-            addBotMessage("سلام 👋 من دستیار مالی تو هستم. چه کمکی می‌تونم بکنم؟");
+            const hour = new Date().getHours();
+            const greet = hour < 12 ? "صبح بخیر ☀️" : hour < 18 ? "ظهر بخیر 🌤️" : "شب بخیر 🌙";
+            addBotMessage(`${greet}! من دستیار مالی تو هستم.<br>می‌تونم کمکت کنم با:<br>• ثبت هزینه و درآمد<br>• تحلیل هزینه‌ها<br>• تنظیم بودجه<br><br>چه کاری برات انجام بدم؟`);
         }
     });
 
@@ -373,13 +382,31 @@ function initChatbot() {
         });
     });
 
+    quickActions.querySelectorAll(".quick-action-chip").forEach(chip => {
+        chip.addEventListener("click", function() {
+            const action = this.dataset.action;
+            if (action === "add-expense") {
+                addBotMessage("💰 برای ثبت هزینه، مبلغ و توضیح رو بنویس.<br>مثال: <strong>۵۰ هزار ناهار</strong>");
+            } else if (action === "add-income") {
+                addBotMessage("💵 برای ثبت درآمد، مبلغ و منبع رو بنویس.<br>مثال: <strong>۱۰ میلیون حقوق</strong>");
+            } else if (action === "set-budget") {
+                addBotMessage("🎯 برای تنظیم بودجه، بنویس:<br><strong>بودجه ۱۰ میلیون</strong>");
+            } else if (action === "show-stats") {
+                addBotMessage("📊 چه آماری می‌خوای؟<br>• این ماه چقدر خرج کردم؟<br>• بیشترین هزینه‌ام کجاست؟<br>• چند درصد بودجه رفته؟");
+            }
+        });
+    });
+
     function sendMessage() {
         const text = input.value.trim();
         if (text === "") return;
         addUserMessage(text);
         input.value = "";
         setTimeout(() => {
-            const reply = getBotReply(text);
+            const reply = getBotReply(text, chatContext);
+            if (reply && reply.context) {
+                chatContext = { ...chatContext, ...reply.context };
+            }
             addBotMessage(reply);
         }, 400);
     }
@@ -420,7 +447,6 @@ function initChatbot() {
                 canvas.id = "chatChart_" + Date.now();
                 chartWrap.appendChild(canvas);
                 div.appendChild(chartWrap);
-
                 messages.appendChild(div);
                 scrollToBottom();
 
@@ -430,32 +456,13 @@ function initChatbot() {
                         type: "doughnut",
                         data: {
                             labels: content.chart.labels,
-                            datasets: [{
-                                data: content.chart.data,
-                                backgroundColor: content.chart.colors,
-                                borderWidth: 2,
-                                borderColor: "#ffffff"
-                            }]
+                            datasets: [{ data: content.chart.data, backgroundColor: content.chart.colors, borderWidth: 2, borderColor: "#ffffff" }]
                         },
                         options: {
-                            responsive: true,
-                            maintainAspectRatio: false,
+                            responsive: true, maintainAspectRatio: false,
                             plugins: {
-                                legend: {
-                                    position: "bottom",
-                                    labels: {
-                                        font: { family: "Vazirmatn", size: 11 },
-                                        padding: 10,
-                                        usePointStyle: true,
-                                        boxWidth: 8
-                                    }
-                                },
-                                tooltip: {
-                                    callbacks: {
-                                        label: ctx => ctx.label + ": " + ctx.parsed.toLocaleString("fa-IR") + " ریال"
-                                    },
-                                    bodyFont: { family: "Vazirmatn" }
-                                }
+                                legend: { position: "bottom", labels: { font: { family: "Vazirmatn", size: 11 }, padding: 10, usePointStyle: true, boxWidth: 8 } },
+                                tooltip: { callbacks: { label: ctx => ctx.label + ": " + ctx.parsed.toLocaleString("fa-IR") + " ریال" }, bodyFont: { family: "Vazirmatn" } }
                             }
                         }
                     });
@@ -472,8 +479,9 @@ function initChatbot() {
     }
 }
 
-function getBotReply(question) {
-    const q = question.toLowerCase();
+// ===== پردازش پیام (هوشمندتر) =====
+function getBotReply(question, context) {
+    const q = question.toLowerCase().trim();
     const now = new Date();
     const today = getTodayString();
 
@@ -482,24 +490,112 @@ function getBotReply(question) {
     const allGoals = JSON.parse(localStorage.getItem("goals")) || [];
     const budget = Number(localStorage.getItem("budget")) || 0;
 
-    const shamsiNow = getShamsiParts(now);
-    const range = getShamsiMonthRange(shamsiNow.year, shamsiNow.month);
-    const monthExpenses = allExpenses.filter(e => e.date >= range.start && e.date <= range.end);
-    const monthTotal = monthExpenses.reduce((s, e) => s + e.amount, 0);
+    // محاسبه هزینه ماه شمسی (با فالبک)
+    let monthExpenses = [];
+    let monthTotal = 0;
+    try {
+        if (typeof getShamsiParts === 'function' && typeof getShamsiMonthRange === 'function') {
+            const shamsiNow = getShamsiParts(now);
+            const range = getShamsiMonthRange(shamsiNow.year, shamsiNow.month);
+            monthExpenses = allExpenses.filter(e => e.date >= range.start && e.date <= range.end);
+        } else {
+            monthExpenses = allExpenses.filter(e => {
+                const d = new Date(e.date + "T00:00:00");
+                return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+            });
+        }
+    } catch (err) {
+        monthExpenses = allExpenses;
+    }
+    monthTotal = monthExpenses.reduce((s, e) => s + e.amount, 0);
 
-    if (q.includes("سلام") || q.includes("درود") || q.includes("هی")) {
+    // تبدیل اعداد فارسی
+    function toEnglishNumber(str) {
+        const fa = "۰۱۲۳۴۵۶۷۸۹";
+        const en = "0123456789";
+        return str.replace(/[۰-۹]/g, d => en[fa.indexOf(d)]);
+    }
+    const qEn = toEnglishNumber(q);
+
+    // ===== ۱. سلام =====
+    if (q.includes("سلام") || q.includes("درود") || q.includes("هی") || q.includes("چطوری")) {
         const hour = new Date().getHours();
         const greet = hour < 12 ? "صبح بخیر ☀️" : hour < 18 ? "ظهر بخیر 🌤️" : "شب بخیر 🌙";
-        return `${greet}! چه سوالی داری؟ می‌تونی از دکمه‌های پایین استفاده کنی.`;
+        return `${greet}! چه کمکی می‌تونم بکنم؟`;
     }
 
+    // ===== ۲. تشکر =====
+    if (q.includes("مرسی") || q.includes("ممنون") || q.includes("تشکر")) {
+        return "خواهش می‌کنم! 😊 هر وقت کاری داشتی، من اینجام.";
+    }
+
+    // ===== ۳. تنظیم بودجه =====
+    const budgetMatch = qEn.match(/بودجه\s*(\d+(?:[.,]\d+)?)\s*(هزار|میلیون)?/);
+    if (budgetMatch) {
+        let amount = parseFloat(budgetMatch[1].replace(/,/g, ""));
+        if (budgetMatch[2] === "هزار") amount *= 1000;
+        else if (budgetMatch[2] === "میلیون") amount *= 1000000;
+        if (amount > 0) {
+            localStorage.setItem("budget", String(amount));
+            return `🎯 بودجه ماه تنظیم شد!<br><br>💰 <strong>${formatNumber(amount)} ریال</strong><br><br>حالا می‌تونم بگم چقدر از بودجه رفته.`;
+        }
+    }
+
+    // ===== ۴. ثبت درآمد =====
+    if (q.includes("حقوق") || q.includes("درآمد") || q.includes("فروش") || q.includes("هدیه") || q.includes("دریافت")) {
+        const incomeMatch = qEn.match(/(\d+(?:[.,]\d+)?)\s*(هزار|میلیون|تومان|ریال)?\s*(.+)/);
+        if (incomeMatch) {
+            let amount = parseFloat(incomeMatch[1].replace(/,/g, ""));
+            const unit = incomeMatch[2];
+            const desc = incomeMatch[3] || "درآمد";
+
+            if (unit === "هزار") amount *= 1000;
+            else if (unit === "میلیون") amount *= 1000000;
+
+            if (amount > 0) {
+                const incomes = JSON.parse(localStorage.getItem("incomes")) || [];
+                incomes.push({ desc: desc.trim(), amount: amount, date: today });
+                localStorage.setItem("incomes", JSON.stringify(incomes));
+                return `✅ درآمد ثبت شد!<br><br>📝 <strong>${escapeHtml(desc)}</strong><br>💰 <strong>${formatNumber(amount)} ریال</strong><br>📅 تاریخ: ${today}<br><br>آیا درآمد دیگه‌ای هم داری؟`;
+            }
+        }
+    }
+
+    // ===== ۵. ثبت هزینه (فقط با عدد و توضیح مشخص) =====
+    const expenseMatch = qEn.match(/(\d+(?:[.,]\d+)?)\s*(هزار|میلیون|تومان|ریال)?\s*(.+)/);
+    if (expenseMatch && !q.includes("خرج") && !q.includes("هزینه") && !q.includes("بودجه") && !q.includes("کار")) {
+        let amount = parseFloat(expenseMatch[1].replace(/,/g, ""));
+        const unit = expenseMatch[2];
+        const desc = expenseMatch[3];
+
+        if (unit === "هزار") amount *= 1000;
+        else if (unit === "میلیون") amount *= 1000000;
+
+        if (desc && desc.trim().length > 1 && amount > 0) {
+            const newExpense = {
+                desc: desc.trim(),
+                amount: amount,
+                category: guessCategory(desc),
+                date: today
+            };
+            allExpenses.push(newExpense);
+            localStorage.setItem("expenses", JSON.stringify(allExpenses));
+            return `✅ هزینه ثبت شد!<br><br>📝 <strong>${escapeHtml(desc)}</strong><br>💰 <strong>${formatNumber(amount)} ریال</strong><br>🏷️ دسته: ${guessCategory(desc)}<br>📅 تاریخ: ${today}<br><br>آیا هزینه دیگه‌ای هم داری؟`;
+        }
+    }
+
+    // ===== ۶. هزینه این ماه =====
     if (q.includes("خرج") || q.includes("هزینه") || q.includes("پول")) {
         if (q.includes("این ماه") || q.includes("ماه")) {
             if (monthTotal === 0) return "این ماه هنوز هزینه‌ای ثبت نکردی! 📝";
-            const chartData = buildExpenseChart(monthExpenses);
+            let chartData = null;
+            if (typeof buildExpenseChart === 'function') {
+                chartData = buildExpenseChart(monthExpenses);
+            }
             return {
                 text: `این ماه <strong>${formatNumber(monthTotal)} ریال</strong> خرج کردی در ${formatNumber(monthExpenses.length)} تراکنش.<br><br>میانگین روزانه: <strong>${formatNumber(Math.round(monthTotal / now.getDate()))} ریال</strong>`,
-                chart: chartData
+                chart: chartData,
+                context: { lastTopic: "expense" }
             };
         }
         if (q.includes("بیشترین") || q.includes("بزرگترین")) {
@@ -510,10 +606,7 @@ function getBotReply(question) {
         if (q.includes("دسته") || q.includes("کجا") || q.includes("چی")) {
             if (monthExpenses.length === 0) return "این ماه هزینه‌ای نداری!";
             const cats = {};
-            monthExpenses.forEach(e => {
-                const c = e.category || "سایر";
-                cats[c] = (cats[c] || 0) + e.amount;
-            });
+            monthExpenses.forEach(e => { const c = e.category || "سایر"; cats[c] = (cats[c] || 0) + e.amount; });
             const sorted = Object.entries(cats).sort((a, b) => b[1] - a[1]);
             let html = "بیشترین هزینه‌های این ماه:<br>";
             sorted.slice(0, 3).forEach(([cat, amount]) => {
@@ -528,12 +621,14 @@ function getBotReply(question) {
         }
         return {
             text: `این ماه <strong>${formatNumber(monthTotal)} ریال</strong> خرج کردی.<br><br>می‌تونی بپرسی:<br>• بیشترین هزینه‌ام کجاست؟<br>• چند درصد بودجه رفته؟`,
-            chart: monthTotal > 0 ? buildExpenseChart(monthExpenses) : null
+            chart: monthTotal > 0 && typeof buildExpenseChart === 'function' ? buildExpenseChart(monthExpenses) : null,
+            context: { lastTopic: "expense" }
         };
     }
 
+    // ===== ۷. بودجه =====
     if (q.includes("بودجه")) {
-        if (budget <= 0) return "هنوز بودجه‌ای تنظیم نکردی! برو به صفحه هزینه‌ها و بودجه ماهانه رو تعیین کن. 🎯";
+        if (budget <= 0) return "هنوز بودجه‌ای تنظیم نکردی! بنویس «بودجه ۱۰ میلیون» تا تنظیم کنم. 🎯";
         const percent = Math.round((monthTotal / budget) * 100);
         const remaining = budget - monthTotal;
         if (percent >= 100) {
@@ -544,6 +639,7 @@ function getBotReply(question) {
         return `✅ <strong>${formatNumber(percent)}٪</strong> بودجه رفته.<br>${formatNumber(remaining)} ریال باقی مونده.`;
     }
 
+    // ===== ۸. کارها =====
     if (q.includes("کار") || q.includes("تسک") || q.includes("انجام")) {
         const todayTasks = allTasks.filter(t => t.date === today);
         const done = todayTasks.filter(t => t.done).length;
@@ -555,47 +651,44 @@ function getBotReply(question) {
         return `امروز: <strong>${formatNumber(done)} از ${formatNumber(total)}</strong> انجام شده.<br>کل کارها: ${formatNumber(allTasks.length)} (${formatNumber(doneAll)} انجام‌شده)`;
     }
 
-    if (q.includes("هدف") || q.includes("پس‌انداز") || q.includes("آرزو")) {
+    // ===== ۹. اهداف =====
+    if (q.includes("هدف") || q.includes("آرزو")) {
         if (allGoals.length === 0) return "هنوز هدفی نداری! برو به صفحه اهداف و اولین هدفت رو تعریف کن. 🎯";
         const completed = allGoals.filter(g => g.current >= g.target).length;
         const active = allGoals.length - completed;
         return `تو ${formatNumber(allGoals.length)} هدف داری:<br>✅ ${formatNumber(completed)} تکمیل‌شده<br>🎯 ${formatNumber(active)} در حال پیشرفت`;
     }
 
-    if (q.includes("پیشنهاد") || q.includes("صرفه") || q.includes("کم")) {
+    // ===== ۱۰. پیشنهاد پس‌انداز =====
+    if (q.includes("پیشنهاد") || q.includes("صرفه") || q.includes("پس‌انداز")) {
         if (monthExpenses.length === 0) return "اول چند تا هزینه ثبت کن تا بتونم پیشنهاد بدم! 😊";
         const cats = {};
-        monthExpenses.forEach(e => {
-            const c = e.category || "سایر";
-            cats[c] = (cats[c] || 0) + e.amount;
-        });
+        monthExpenses.forEach(e => { const c = e.category || "سایر"; cats[c] = (cats[c] || 0) + e.amount; });
         const sorted = Object.entries(cats).sort((a, b) => b[1] - a[1]);
         const topCat = sorted[0];
         const savings = Math.round(topCat[1] * 0.1);
         return `💡 بیشترین هزینه‌ات در دسته <strong>${topCat[0]}</strong> با ${formatNumber(topCat[1])} ریال است.<br><br>اگر ۱۰٪ این دسته رو کم کنی، <strong>${formatNumber(savings)} ریال</strong> پس‌انداز می‌کنی!`;
     }
 
-    if (q.includes("کمک") || q.includes("چیکار") || q.includes("چه کاری")) {
-        return "می‌تونم کمکت کنم با:<br>• 💰 این ماه چقدر خرج کردم؟<br>• 📊 بیشترین هزینه‌ام کجاست؟<br>• 🎯 چند درصد بودجه رفته؟<br>• ✅ وضعیت کارهام چطوره؟<br>• 🏆 اهدافم چطورن؟<br>• 💡 پیشنهاد صرفه‌جویی";
+    // ===== ۱۱. کمک =====
+    if (q.includes("کمک") || q.includes("چیکار") || q.includes("چه کاری") || q.includes("راهنما")) {
+        return "می‌تونم کمکت کنم با:<br><br>💰 <strong>ثبت هزینه:</strong> «۵۰ هزار ناهار»<br>💵 <strong>ثبت درآمد:</strong> «۱۰ میلیون حقوق»<br>🎯 <strong>تنظیم بودجه:</strong> «بودجه ۱۰ میلیون»<br>📊 <strong>آمار:</strong> «این ماه چقدر خرج کردم؟»<br>📈 <strong>تحلیل:</strong> «بیشترین هزینه‌ام کجاست؟»<br>💡 <strong>پیشنهاد:</strong> «چطور پس‌انداز کنم؟»";
     }
 
-    return "متوجه نشدم! 😅<br>می‌تونی از دکمه‌های پایین استفاده کنی یا بپرسی:<br>«این ماه چقدر خرج کردم؟»";
+    // ===== پیش‌فرض =====
+    return "متوجه نشدم! 😅<br><br>می‌تونی از دکمه‌های پایین استفاده کنی یا بپرسی:<br>• «این ماه چقدر خرج کردم؟»<br>• «۵۰ هزار ناهار» (ثبت هزینه)<br>• «بودجه ۱۰ میلیون» (تنظیم بودجه)";
 }
 
-function buildExpenseChart(expensesList) {
-    const cats = {};
-    expensesList.forEach(e => {
-        const c = e.category || "سایر";
-        cats[c] = (cats[c] || 0) + e.amount;
-    });
-    const labels = Object.keys(cats);
-    const data = Object.values(cats);
-    const colors = ["#0071e3", "#34c759", "#ff9500", "#ff3b30", "#af52de", "#5ac8fa", "#ffcc00"];
-    return {
-        labels: labels,
-        data: data,
-        colors: colors.slice(0, labels.length)
-    };
+// ===== حدس دسته از توضیح =====
+function guessCategory(desc) {
+    const d = desc.toLowerCase();
+    if (d.includes("ناهار") || d.includes("شام") || d.includes("صبحانه") || d.includes("غذا") || d.includes("رستوران") || d.includes("کافه")) return "غذا";
+    if (d.includes("تاکسی") || d.includes("بنزین") || d.includes("مترو") || d.includes("اتوبوس") || d.includes("کرایه")) return "حمل و نقل";
+    if (d.includes("خرید") || d.includes("لباس") || d.includes("کفش")) return "خرید";
+    if (d.includes("برق") || d.includes("آب") || d.includes("گاز") || d.includes("قبض") || d.includes("اینترنت")) return "قبوض";
+    if (d.includes("دارو") || d.includes("دکتر") || d.includes("بیمارستان")) return "سلامت";
+    if (d.includes("بازی") || d.includes("فیلم") || d.includes("تفریح")) return "سرگرمی";
+    return "سایر";
 }
 
 // ===== بروزرسانی خودکار هنگام برگشت به صفحه =====
