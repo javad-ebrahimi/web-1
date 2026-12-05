@@ -561,7 +561,7 @@ function getBotReply(question, context) {
         }
     }
 
-    // ===== ۵. ثبت هزینه (فقط با عدد و توضیح مشخص) =====
+    // ===== ۵. ثبت هزینه =====
     const expenseMatch = qEn.match(/(\d+(?:[.,]\d+)?)\s*(هزار|میلیون|تومان|ریال)?\s*(.+)/);
     if (expenseMatch && !q.includes("خرج") && !q.includes("هزینه") && !q.includes("بودجه") && !q.includes("کار")) {
         let amount = parseFloat(expenseMatch[1].replace(/,/g, ""));
@@ -584,16 +584,24 @@ function getBotReply(question, context) {
         }
     }
 
-    // ===== ۶. هزینه این ماه =====
+    // ===== ۶. هزینه این ماه (با میانگین درست) =====
     if (q.includes("خرج") || q.includes("هزینه") || q.includes("پول")) {
         if (q.includes("این ماه") || q.includes("ماه")) {
             if (monthTotal === 0) return "این ماه هنوز هزینه‌ای ثبت نکردی! 📝";
+            
             let chartData = null;
             if (typeof buildExpenseChart === 'function') {
                 chartData = buildExpenseChart(monthExpenses);
             }
+            
+            // ✅ میانگین = مجموع هزینه ÷ روزهای سپری‌شده از ماه شمسی
+            const daysPassed = typeof getDaysPassedInShamsiMonth === 'function' 
+                ? getDaysPassedInShamsiMonth() 
+                : now.getDate();
+            const avgDaily = Math.round(monthTotal / daysPassed);
+            
             return {
-                text: `این ماه <strong>${formatNumber(monthTotal)} ریال</strong> خرج کردی در ${formatNumber(monthExpenses.length)} تراکنش.<br><br>میانگین روزانه: <strong>${formatNumber(Math.round(monthTotal / now.getDate()))} ریال</strong>`,
+                text: `این ماه <strong>${formatNumber(monthTotal)} ریال</strong> خرج کردی در ${formatNumber(monthExpenses.length)} تراکنش.<br><br>میانگین روزانه (بر اساس ${formatNumber(daysPassed)} روز سپری‌شده): <strong>${formatNumber(avgDaily)} ریال</strong>`,
                 chart: chartData,
                 context: { lastTopic: "expense" }
             };
@@ -617,7 +625,11 @@ function getBotReply(question, context) {
         }
         if (q.includes("میانگین")) {
             if (monthTotal === 0) return "این ماه هزینه‌ای نداری!";
-            return `میانگین هزینه روزانه این ماه: <strong>${formatNumber(Math.round(monthTotal / now.getDate()))} ریال</strong>`;
+            const daysPassed = typeof getDaysPassedInShamsiMonth === 'function' 
+                ? getDaysPassedInShamsiMonth() 
+                : now.getDate();
+            const avgDaily = Math.round(monthTotal / daysPassed);
+            return `میانگین هزینه روزانه این ماه (بر اساس ${formatNumber(daysPassed)} روز سپری‌شده): <strong>${formatNumber(avgDaily)} ریال</strong>`;
         }
         return {
             text: `این ماه <strong>${formatNumber(monthTotal)} ریال</strong> خرج کردی.<br><br>می‌تونی بپرسی:<br>• بیشترین هزینه‌ام کجاست؟<br>• چند درصد بودجه رفته؟`,

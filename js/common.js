@@ -43,12 +43,25 @@ function getShamsiMonthRange(shamsiYear, shamsiMonth) {
     return { start, end };
 }
 
+// ✅ تابع جدید: تعداد روزهای سپری‌شده از ماه شمسی (روز فعلی)
+function getDaysPassedInShamsiMonth() {
+    const now = new Date();
+    const shamsiNow = getShamsiParts(now);
+    return shamsiNow.day;
+}
+
 function getShamsiDaysInMonth(year, month) {
     if (month <= 6) return 31;
     if (month <= 11) return 30;
     const d1 = shamsiToGregorian(`${year}/12/01`);
     const d2 = shamsiToGregorian(`${year + 1}/01/01`);
     return Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000);
+}
+
+function getShamsiFirstDayOfWeek(year, month) {
+    const gregorian = shamsiToGregorian(`${year}/${String(month).padStart(2, "0")}/01`);
+    const d = new Date(gregorian + "T00:00:00");
+    return (d.getDay() + 1) % 7;
 }
 
 function shamsiToGregorian(shamsiStr) {

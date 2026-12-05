@@ -23,7 +23,7 @@ let incomeShamsiYear = 1403;
 let incomeShamsiMonth = 1;
 let incomeSelectedShamsiDate = "";
 
-// ===== المان‌ها (همه در HTML جدید وجود دارند) =====
+// المان‌ها
 const expenseDesc = document.getElementById("expenseDesc");
 const expenseAmount = document.getElementById("expenseAmount");
 const expenseCategory = document.getElementById("expenseCategory");
@@ -32,6 +32,7 @@ const addExpenseBtn = document.getElementById("addExpenseBtn");
 const expenseList = document.getElementById("expenseList");
 const expenseTotal = document.getElementById("expenseTotal");
 const activeFilterBadge = document.getElementById("activeFilterBadge");
+
 const dayPrefixEl = document.getElementById("dayPrefix");
 const dateLabelEl = document.getElementById("dateLabel");
 const prevDayBtn = document.getElementById("prevDayBtn");
@@ -216,23 +217,28 @@ function liveFilter() {
         });
     }
 
-    // آمار
+    // ===== به‌روزرسانی آمار (میانگین بر اساس روزهای سپری‌شده از ماه شمسی) =====
     document.getElementById("statCount").textContent = formatNumber(tempFiltered.length);
     const biggest = tempFiltered.length > 0 ? Math.max(...tempFiltered.map(e => e.amount)) : 0;
     document.getElementById("statBiggest").textContent = formatNumber(biggest);
+    
     if (tempFiltered.length === 0) {
         document.getElementById("statAvgDaily").textContent = "۰";
     } else {
-        const dates = new Set(tempFiltered.map(e => e.date));
         const total = tempFiltered.reduce((s, e) => s + e.amount, 0);
-        document.getElementById("statAvgDaily").textContent = formatNumber(Math.round(total / dates.size));
+        // ✅ استفاده از تابع جدید: روزهای سپری‌شده از ماه شمسی
+        const daysPassed = typeof getDaysPassedInShamsiMonth === 'function' 
+            ? getDaysPassedInShamsiMonth() 
+            : now.getDate();
+        const avgDaily = Math.round(total / daysPassed);
+        document.getElementById("statAvgDaily").textContent = formatNumber(avgDaily);
     }
 
-    // نمودارها
+    // ===== به‌روزرسانی نمودارها =====
     updateChartsFromData(tempFiltered);
 }
 
-// ===== نمودارها بر اساس داده =====
+// ===== نمودارها =====
 function updateChartsFromData(data) {
     const pieCanvas = document.getElementById("expensesChart");
     const lineCanvas = document.getElementById("trendChart");
@@ -250,7 +256,13 @@ function updateChartsFromData(data) {
         expensesChart = new Chart(pieCanvas, {
             type: "doughnut",
             data: { labels: labels, datasets: [{ data: pieData, backgroundColor: colors.slice(0, labels.length), borderWidth: 2, borderColor: "#fff" }] },
-            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom", labels: { font: { family: "Vazirmatn", size: 10 }, padding: 8, usePointStyle: true, boxWidth: 8 } }, tooltip: { callbacks: { label: ctx => ctx.label + ": " + ctx.parsed.toLocaleString("fa-IR") + " ریال" }, bodyFont: { family: "Vazirmatn" } } } }
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: "bottom", labels: { font: { family: "Vazirmatn", size: 10 }, padding: 8, usePointStyle: true, boxWidth: 8 } },
+                    tooltip: { callbacks: { label: ctx => ctx.label + ": " + ctx.parsed.toLocaleString("fa-IR") + " ریال" }, bodyFont: { family: "Vazirmatn" } }
+                }
+            }
         });
     }
 
@@ -272,7 +284,11 @@ function updateChartsFromData(data) {
     trendChart = new Chart(lineCanvas, {
         type: "line",
         data: { labels: lineLabels, datasets: [{ label: "هزینه روزانه", data: lineData, borderColor: "#0071e3", backgroundColor: gradient, borderWidth: 2, fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: "#0071e3", pointBorderColor: "#fff", pointBorderWidth: 2 }] },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toLocaleString("fa-IR") + " ریال" }, bodyFont: { family: "Vazirmatn" } } }, scales: { y: { beginAtZero: true, ticks: { font: { family: "Vazirmatn", size: 10 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + "K" : v } }, x: { ticks: { font: { family: "Vazirmatn", size: 10 } } } } }
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ctx.parsed.y.toLocaleString("fa-IR") + " ریال" }, bodyFont: { family: "Vazirmatn" } } },
+            scales: { y: { beginAtZero: true, ticks: { font: { family: "Vazirmatn", size: 10 }, callback: v => v >= 1000 ? (v/1000).toFixed(0) + "K" : v } }, x: { ticks: { font: { family: "Vazirmatn", size: 10 } } } }
+        }
     });
 }
 
@@ -326,7 +342,8 @@ function showExpenses() {
 // ===== ثبت و حذف هزینه =====
 function openAddExpenseModal() {
     addExpenseModal.classList.add("active");
-    expenseDesc.value = ""; expenseAmount.value = "";
+    expenseDesc.value = ""; 
+    expenseAmount.value = ""; 
     expenseCategory.innerHTML = "";
     categories.forEach(cat => {
         expenseCategory.innerHTML += `<option value="${cat}">${getCategoryEmoji(cat)} ${cat}</option>`;
@@ -334,7 +351,8 @@ function openAddExpenseModal() {
     const persianToday = new Date(activeDate + "T00:00:00").toLocaleDateString("fa-IR-u-nu-latn");
     const parts = persianToday.split("/");
     if (parts.length === 3) {
-        shamsiYear = Number(parts[0]); shamsiMonth = Number(parts[1]);
+        shamsiYear = Number(parts[0]);
+        shamsiMonth = Number(parts[1]);
         selectedShamsiDate = parts.map(p => p.padStart(2, "0")).join("/");
     }
     document.getElementById("expenseDate").value = activeDate;
