@@ -2,7 +2,6 @@
 /* ═══════ تنظیمات کلی صفحه آمار ═══════ */
 /* ══════════════════════════════════════════ */
 
-/* محدود کردن عرض کل صفحه تا در دسکتاپ خیلی پهن و کشیده نشه */
 .main-content {
     max-width: 900px !important;
     margin: 0 auto !important;
@@ -32,7 +31,6 @@
     overflow: hidden;
 }
 
-/* هاله رنگی پس‌زمینه کارت‌ها */
 .stat-box::before {
     content: '';
     position: absolute;
@@ -171,12 +169,12 @@
 }
 
 /* ══════════════════════════════════════════ */
-/* ═══════ نمودارها (زیر هم و تمام عرض) ═══════ */
+/* ═══════ نمودارها ═══════ */
 /* ══════════════════════════════════════════ */
 
 .stats-charts-grid {
     display: flex;
-    flex-direction: column; /* زیر هم */
+    flex-direction: column;
     gap: 15px;
     margin-bottom: 30px;
     width: 100%;
@@ -195,6 +193,14 @@
     justify-content: space-between;
     align-items: center;
     margin-bottom: 15px;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.chart-header > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
 .chart-header h3 {
@@ -210,9 +216,43 @@
     font-weight: 700;
 }
 
+.chart-filter-chips {
+    display: flex;
+    gap: 4px;
+    background: #f0f2f5;
+    border-radius: 10px;
+    padding: 3px;
+    flex-shrink: 0;
+}
+
+.chart-filter-chip {
+    background: transparent;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 700;
+    color: #86868b;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+}
+
+.chart-filter-chip:hover {
+    color: #0071e3;
+    background: rgba(0,113,227,0.08);
+}
+
+.chart-filter-chip.active {
+    background: #ffffff;
+    color: #0071e3;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+}
+
 .chart-wrap {
     position: relative;
-    height: 250px; /* ارتفاع مناسب برای حالت تمام عرض */
+    height: 250px;
     width: 100%;
 }
 
@@ -240,7 +280,7 @@
 
 .achievements-grid {
     display: grid;
-    grid-template-columns: repeat(3, 1fr); /* نشان‌ها در دسکتاپ ۳ ستون */
+    grid-template-columns: repeat(3, 1fr);
     gap: 15px;
     margin-bottom: 30px;
 }
@@ -345,7 +385,7 @@
 }
 
 /* ══════════════════════════════════════════ */
-/* ═══════ Toast (پیام تبریک) ═══════ */
+/* ═══════ Toast ═══════ */
 /* ══════════════════════════════════════════ */
 
 .achievement-toast {
@@ -384,26 +424,9 @@
 }
 
 .toast-content { flex: 1; }
-
-.toast-label {
-    font-size: 11px;
-    color: #ffd700;
-    font-weight: 700;
-    letter-spacing: 1px;
-    margin-bottom: 3px;
-}
-
-.toast-title {
-    font-size: 15px;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 2px;
-}
-
-.toast-desc {
-    font-size: 12px;
-    color: rgba(255,255,255,0.7);
-}
+.toast-label { font-size: 11px; color: #ffd700; font-weight: 700; letter-spacing: 1px; margin-bottom: 3px; }
+.toast-title { font-size: 15px; font-weight: 800; color: white; margin-bottom: 2px; }
+.toast-desc { font-size: 12px; color: rgba(255,255,255,0.7); }
 
 /* ══════════════════════════════════════════ */
 /* ═══════ حالت تاریک ═══════ */
@@ -431,6 +454,15 @@ body.dark .overall-bar-bg { background: #334155; }
 body.dark .chart-header h3 { color: #f8fafc; }
 body.dark .chart-sub { color: #94a3b8; }
 
+body.dark .chart-filter-chips { background: #0f172a; }
+body.dark .chart-filter-chip { color: #94a3b8; }
+body.dark .chart-filter-chip:hover { color: #60a5fa; background: rgba(96,165,250,0.1); }
+body.dark .chart-filter-chip.active {
+    background: #1e293b;
+    color: #60a5fa;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+}
+
 body.dark .achievement-card { background: #1e293b; border-color: #334155; }
 body.dark .achievement-card.locked { background: #0f172a; }
 body.dark .achievement-card.unlocked {
@@ -453,9 +485,6 @@ body.dark .achievement-desc { color: #94a3b8; }
 }
 
 @media (max-width: 768px) {
-    .stats-charts-grid {
-        grid-template-columns: 1fr;
-    }
     .achievements-grid {
         grid-template-columns: repeat(2, 1fr);
     }
@@ -469,27 +498,29 @@ body.dark .achievement-desc { color: #94a3b8; }
         grid-template-columns: repeat(2, 1fr);
         gap: 10px;
     }
-    .stat-box {
-        padding: 15px 8px;
-    }
+    .stat-box { padding: 15px 8px; }
     .stat-icon { font-size: 24px; margin-bottom: 8px; }
     .stat-value { font-size: 17px; }
     .stat-label { font-size: 10px; }
-    
-    .overall-progress-card {
-        padding: 15px 20px;
-        border-radius: 20px;
-    }
+
+    .overall-progress-card { padding: 15px 20px; border-radius: 20px; }
     .overall-percent { font-size: 20px; }
-    
-    .achievements-grid {
-        grid-template-columns: 1fr;
-    }
-    .achievement-card {
-        padding: 20px 12px 15px;
-        border-radius: 18px;
-    }
+
+    .achievements-grid { grid-template-columns: 1fr; }
+    .achievement-card { padding: 20px 12px 15px; border-radius: 18px; }
     .achievement-icon { font-size: 40px; }
     .achievement-title { font-size: 13px; }
     .achievement-desc { font-size: 10px; }
+
+    .chart-header {
+        flex-direction: column;
+        align-items: flex-start !important;
+    }
+    .chart-filter-chip {
+        padding: 5px 8px;
+        font-size: 10px;
+    }
+    .chart-wrap {
+        height: 180px;
+    }
 }
