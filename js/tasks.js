@@ -8,7 +8,7 @@ let dragSrcIndex = null;
 let reminderInterval = null;
 let notifiedTasks = {};
 
-// ===== تقویم شمسی =====
+// ===== تقویم شمسی (متغیرهای محلی برای انتخاب تاریخ) =====
 let shamsiCalState = {
     year: 1403,
     month: 1,
@@ -16,7 +16,6 @@ let shamsiCalState = {
     targetInput: null,
     targetText: null
 };
-const shamsiMonths = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
 
 // ===== المان‌ها =====
 const taskInput = document.getElementById("taskInput");
@@ -65,63 +64,7 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-// ===== توابع شمسی =====
-function getShamsiPartsFromGregorian(gregorianStr) {
-    const date = new Date(gregorianStr + "T00:00:00");
-    const fmt = new Intl.DateTimeFormat('en-US-u-ca-persian', {
-        year: 'numeric', month: 'numeric', day: 'numeric'
-    });
-    const parts = fmt.formatToParts(date);
-    const result = {};
-    parts.forEach(p => { if (p.type !== 'literal') result[p.type] = parseInt(p.value); });
-    return result;
-}
-
-function getShamsiDaysInMonth(year, month) {
-    if (month <= 6) return 31;
-    if (month <= 11) return 30;
-    const d1 = shamsiToGregorian(`${year}/12/01`);
-    const d2 = shamsiToGregorian(`${year + 1}/01/01`);
-    return Math.round((new Date(d2 + "T00:00:00") - new Date(d1 + "T00:00:00")) / 86400000);
-}
-
-function getShamsiFirstDayOfWeek(year, month) {
-    const gregorian = shamsiToGregorian(`${year}/${String(month).padStart(2, "0")}/01`);
-    const d = new Date(gregorian + "T00:00:00");
-    return (d.getDay() + 1) % 7;
-}
-
-function shamsiToGregorian(shamsiStr) {
-    if (!shamsiStr) return getTodayString();
-    const parts = shamsiStr.split("/");
-    if (parts.length !== 3) return getTodayString();
-
-    const y = Number(parts[0]); const m = Number(parts[1]); const d = Number(parts[2]);
-    let jy = y - 979; let jm = m - 1; let jd = d - 1;
-    let j_day_no = 365 * jy + Math.floor(jy / 33) * 8 + Math.floor((jy % 33 + 3) / 4);
-    for (let i = 0; i < jm; ++i) j_day_no += (i < 6) ? 31 : 30;
-    j_day_no += jd;
-    let g_day_no = j_day_no + 79;
-    let gy = 1600 + 400 * Math.floor(g_day_no / 146097);
-    g_day_no = g_day_no % 146097;
-    let leap = true;
-    if (g_day_no >= 36525) {
-        g_day_no--; gy += 100 * Math.floor(g_day_no / 36524); g_day_no = g_day_no % 36524;
-        if (g_day_no >= 365) g_day_no++; else leap = false;
-    }
-    gy += 4 * Math.floor(g_day_no / 1461); g_day_no %= 1461;
-    if (g_day_no >= 366) { leap = false; g_day_no--; gy += Math.floor(g_day_no / 365); g_day_no = g_day_no % 365; }
-    let gd = g_day_no + 1; let gm = 0;
-    let g_days_in_month = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-    for (let i = 0; i < 12; i++) {
-        let days = (i === 1 && leap) ? 29 : g_days_in_month[i];
-        if (gd <= days) { gm = i + 1; break; }
-        gd -= days;
-    }
-    return `${gy}-${String(gm).padStart(2, "0")}-${String(gd).padStart(2, "0")}`;
-}
-
-// ===== راه‌اندازی تقویم شمسی =====
+// ===== تقویم شمسی (برای انتخاب تاریخ در کارهای تکراری) =====
 function initShamsiCalendarForTask() {
     setupShamsiPicker("recStartDateBtn", "recStartDateText", "recStartDate", "recStartCalendar");
     setupShamsiPicker("recEndDateBtn", "recEndDateText", "recEndDate", "recEndCalendar");
@@ -144,12 +87,12 @@ function setupShamsiPicker(btnId, textId, inputId, calendarId) {
         if (calendar.style.display === "none" || calendar.style.display === "") {
             const currentVal = document.getElementById(inputId).value;
             if (currentVal) {
-                const parts = getShamsiPartsFromGregorian(currentVal);
+                const parts = getShamsiParts(new Date(currentVal + "T00:00:00"));
                 shamsiCalState.year = parts.year;
                 shamsiCalState.month = parts.month;
                 shamsiCalState.selectedDate = `${parts.year}/${String(parts.month).padStart(2, "0")}/${String(parts.day).padStart(2, "0")}`;
             } else {
-                const now = getShamsiPartsFromGregorian(getTodayString());
+                const now = getShamsiParts(new Date());
                 shamsiCalState.year = now.year;
                 shamsiCalState.month = now.month;
                 shamsiCalState.selectedDate = "";
@@ -506,22 +449,18 @@ function showReminderNotification(task) {
     }
 }
 
-// ===== گزارش ماهانه =====
+// ===== گزارش ماهانه (شمسی) =====
 function showMonthlyReport() {
     const refDate = new Date(activeDate + "T00:00:00");
-    const year = refDate.getFullYear();
-    const month = refDate.getMonth();
-
-    const monthTasks = tasks.filter(function(task) {
-        const t = new Date(task.date + "T00:00:00");
-        return t.getFullYear() === year && t.getMonth() === month;
-    });
+    const shamsiRef = getShamsiParts(refDate);
+    const range = getShamsiMonthRange(shamsiRef.year, shamsiRef.month);
+    const monthTasks = tasks.filter(t => t.date >= range.start && t.date <= range.end);
 
     const total = monthTasks.length;
     const done = monthTasks.filter(t => t.done).length;
     const pending = total - done;
     const percent = total === 0 ? 0 : Math.round((done / total) * 100);
-    const monthName = refDate.toLocaleDateString("fa-IR", { year: "numeric", month: "long" });
+    const monthName = `${shamsiMonths[shamsiRef.month - 1]} ${shamsiRef.year}`;
 
     let html = `<h3 style="margin-top:0; text-align:center; color:#0071e3; font-size:18px;">${monthName}</h3>`;
 

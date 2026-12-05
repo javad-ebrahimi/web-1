@@ -7,6 +7,10 @@ let tasksWeekChart = null;
 let tasksData = [];
 let expensesData = [];
 
+// فیلترهای نمودار
+let expensesFilter = "week";
+let tasksFilter = "week";
+
 const ALL_ACHIEVEMENTS = [
     { id: "first_task", icon: "🎯", title: "اولین قدم", desc: "اولین کارت رو ثبت کردی!", check: (s) => s.totalTasks >= 1 },
     { id: "first_task_done", icon: "✅", title: "کارآفرین", desc: "اولین کارت رو انجام دادی!", check: (s) => s.tasksDone >= 1 },
@@ -48,10 +52,9 @@ function getUserStats() {
     }
 
     const now = new Date();
-    const monthExpenses = expenses.filter(e => {
-        const d = new Date(e.date + "T00:00:00");
-        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-    });
+    const shamsiNow = getShamsiParts(now);
+    const range = getShamsiMonthRange(shamsiNow.year, shamsiNow.month);
+    const monthExpenses = expenses.filter(e => e.date >= range.start && e.date <= range.end);
     const monthSpent = monthExpenses.reduce((s, e) => s + e.amount, 0);
     const underBudget = budget > 0 && monthSpent <= budget;
 
@@ -146,22 +149,53 @@ function renderStatsPage() {
     });
 }
 
-// ===== نمودار هزینه ۷ روز =====
+// ===== نمودار هزینه (با فیلتر شمسی) =====
 function renderExpensesWeekChart() {
     const canvas = document.getElementById("expensesWeekChart");
     if (!canvas || typeof Chart === "undefined") return;
 
-    const labels = [];
-    const data = [];
-    const today = new Date();
+    const now = new Date();
+    let labels = [];
+    let data = [];
 
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        labels.push(d.toLocaleDateString("fa-IR", { weekday: "short" }));
-        const total = expensesData.filter(e => e.date === dateStr).reduce((s, e) => s + e.amount, 0);
-        data.push(total);
+    if (expensesFilter === "week") {
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(d.getDate() - i);
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            labels.push(d.toLocaleDateString("fa-IR", { weekday: "short" }));
+            data.push(expensesData.filter(e => e.date === dateStr).reduce((s, e) => s + e.amount, 0));
+        }
+        document.getElementById("expensesChartSub").textContent = "۷ روز اخیر";
+    } else if (expensesFilter === "month") {
+        const shamsiNow = getShamsiParts(now);
+        const daysInMonth = getShamsiDaysInMonth(shamsiNow.year, shamsiNow.month);
+        const step = Math.ceil(daysInMonth / 10);
+        for (let day = 1; day <= daysInMonth; day += step) {
+            let total = 0;
+            for (let j = 0; j < step && day + j <= daysInMonth; j++) {
+                const ds = shamsiToGregorian(`${shamsiNow.year}/${String(shamsiNow.month).padStart(2, "0")}/${String(day + j).padStart(2, "0")}`);
+                total += expensesData.filter(e => e.date === ds).reduce((s, e) => s + e.amount, 0);
+            }
+            labels.push(`${day} ${shamsiMonths[shamsiNow.month - 1]}`);
+            data.push(total);
+        }
+        document.getElementById("expensesChartSub").textContent = "این ماه (شمسی)";
+    } else {
+        const months = {};
+        expensesData.forEach(e => {
+            const d = new Date(e.date + "T00:00:00");
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            months[key] = (months[key] || 0) + e.amount;
+        });
+        const sortedKeys = Object.keys(months).sort().slice(-6);
+        sortedKeys.forEach(key => {
+            const [y, m] = key.split("-");
+            const d = new Date(parseInt(y), parseInt(m) - 1, 1);
+            labels.push(d.toLocaleDateString("fa-IR", { year: "2-digit", month: "short" }));
+            data.push(months[key]);
+        });
+        document.getElementById("expensesChartSub").textContent = "۶ ماه اخیر";
     }
 
     const ctx = canvas.getContext("2d");
@@ -175,7 +209,7 @@ function renderExpensesWeekChart() {
         data: {
             labels: labels,
             datasets: [{
-                label: "هزینه روزانه",
+                label: "هزینه",
                 data: data,
                 borderColor: "#34c759",
                 backgroundColor: gradient,
@@ -203,7 +237,7 @@ function renderExpensesWeekChart() {
                     beginAtZero: true,
                     ticks: {
                         font: { family: "Vazirmatn", size: 10 },
-                        callback: v => v >= 1000 ? (v/1000).toFixed(0) + "K" : v
+                        callback: v => v >= 1000 ? (v / 1000).toFixed(0) + "K" : v
                     }
                 },
                 x: { ticks: { font: { family: "Vazirmatn", size: 10 } } }
@@ -212,26 +246,64 @@ function renderExpensesWeekChart() {
     });
 }
 
-// ===== نمودار عملکرد هفته =====
+// ===== نمودار کارها (با فیلتر شمسی) =====
 function renderTasksWeekChart() {
     const canvas = document.getElementById("tasksWeekChart");
     if (!canvas || typeof Chart === "undefined") return;
 
-    const labels = [];
-    const doneData = [];
-    const pendingData = [];
-    const today = new Date();
+    const now = new Date();
+    let labels = [];
+    let doneData = [];
+    let pendingData = [];
 
-    for (let i = 6; i >= 0; i--) {
-        const d = new Date(today);
-        d.setDate(d.getDate() - i);
-        const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-        labels.push(d.toLocaleDateString("fa-IR", { weekday: "short" }));
-        
-        const dayTasks = tasksData.filter(t => t.date === dateStr);
-        const done = dayTasks.filter(t => t.done).length;
-        doneData.push(done);
-        pendingData.push(dayTasks.length - done);
+    if (tasksFilter === "week") {
+        for (let i = 6; i >= 0; i--) {
+            const d = new Date(now);
+            d.setDate(d.getDate() - i);
+            const dateStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            labels.push(d.toLocaleDateString("fa-IR", { weekday: "short" }));
+            const dayTasks = tasksData.filter(t => t.date === dateStr);
+            const done = dayTasks.filter(t => t.done).length;
+            doneData.push(done);
+            pendingData.push(dayTasks.length - done);
+        }
+        document.getElementById("tasksChartSub").textContent = "۷ روز اخیر";
+    } else if (tasksFilter === "month") {
+        const shamsiNow = getShamsiParts(now);
+        const daysInMonth = getShamsiDaysInMonth(shamsiNow.year, shamsiNow.month);
+        const step = Math.ceil(daysInMonth / 4);
+        for (let w = 0; w < 4; w++) {
+            let totalDone = 0;
+            let totalPending = 0;
+            for (let day = 1 + w * step; day <= Math.min((w + 1) * step, daysInMonth); day++) {
+                const ds = shamsiToGregorian(`${shamsiNow.year}/${String(shamsiNow.month).padStart(2, "0")}/${String(day).padStart(2, "0")}`);
+                const dayTasks = tasksData.filter(t => t.date === ds);
+                totalDone += dayTasks.filter(t => t.done).length;
+                totalPending += dayTasks.filter(t => !t.done).length;
+            }
+            labels.push(`هفته ${w + 1}`);
+            doneData.push(totalDone);
+            pendingData.push(totalPending);
+        }
+        document.getElementById("tasksChartSub").textContent = "این ماه (شمسی)";
+    } else {
+        const months = {};
+        tasksData.forEach(t => {
+            const d = new Date(t.date + "T00:00:00");
+            const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+            if (!months[key]) months[key] = { done: 0, pending: 0 };
+            if (t.done) months[key].done++;
+            else months[key].pending++;
+        });
+        const sortedKeys = Object.keys(months).sort().slice(-6);
+        sortedKeys.forEach(key => {
+            const [y, m] = key.split("-");
+            const d = new Date(parseInt(y), parseInt(m) - 1, 1);
+            labels.push(d.toLocaleDateString("fa-IR", { year: "2-digit", month: "short" }));
+            doneData.push(months[key].done);
+            pendingData.push(months[key].pending);
+        });
+        document.getElementById("tasksChartSub").textContent = "۶ ماه اخیر";
     }
 
     if (tasksWeekChart) tasksWeekChart.destroy();
@@ -286,6 +358,24 @@ document.addEventListener("DOMContentLoaded", function() {
         setTimeout(function() {
             renderExpensesWeekChart();
             renderTasksWeekChart();
+
+            document.querySelectorAll("#expensesFilterChips .chart-filter-chip").forEach(chip => {
+                chip.addEventListener("click", function() {
+                    document.querySelectorAll("#expensesFilterChips .chart-filter-chip").forEach(c => c.classList.remove("active"));
+                    this.classList.add("active");
+                    expensesFilter = this.dataset.filter;
+                    renderExpensesWeekChart();
+                });
+            });
+
+            document.querySelectorAll("#tasksFilterChips .chart-filter-chip").forEach(chip => {
+                chip.addEventListener("click", function() {
+                    document.querySelectorAll("#tasksFilterChips .chart-filter-chip").forEach(c => c.classList.remove("active"));
+                    this.classList.add("active");
+                    tasksFilter = this.dataset.filter;
+                    renderTasksWeekChart();
+                });
+            });
         }, 150);
     }
 });

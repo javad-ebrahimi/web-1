@@ -42,9 +42,6 @@ function initHeader() {
         const p = {};
         parts.forEach(part => { if (part.type !== "literal") p[part.type] = parseInt(part.value); });
 
-        const shamsiMonths = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
-                              "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
-
         const toFa = (n) => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
         currentDateEl.textContent = `${weekday} ${toFa(p.day)} ${shamsiMonths[p.month - 1]} ${toFa(p.year)}`;
     }
@@ -264,7 +261,6 @@ function escapeHtml(text) {
 
 // ===== مودال‌های افزودن سریع =====
 function initQuickModals() {
-    // مودال کار
     const quickTaskModal = document.getElementById("quickTaskModal");
     const homeAddTaskBtn = document.getElementById("homeAddTaskBtn");
     const closeQuickTask = document.getElementById("closeQuickTask");
@@ -295,7 +291,6 @@ function initQuickModals() {
     }
     if (quickTaskInput) quickTaskInput.addEventListener("keypress", e => { if (e.key === "Enter") quickTaskSave.click(); });
 
-    // مودال هزینه
     const quickExpenseModal = document.getElementById("quickExpenseModal");
     const homeAddExpenseBtn = document.getElementById("homeAddExpenseBtn");
     const closeQuickExpense = document.getElementById("closeQuickExpense");
@@ -345,7 +340,7 @@ function initQuickModals() {
     if (quickExpenseDesc) quickExpenseDesc.addEventListener("keypress", e => { if (e.key === "Enter") quickExpenseSave.click(); });
 }
 
-// ===== چت‌بات دستیار مالی =====
+// ===== چت‌بات دستیار مالی (با محاسبات شمسی) =====
 function initChatbot() {
     const fab = document.getElementById("chatbotBtn");
     const modal = document.getElementById("chatbotModal");
@@ -487,10 +482,9 @@ function getBotReply(question) {
     const allGoals = JSON.parse(localStorage.getItem("goals")) || [];
     const budget = Number(localStorage.getItem("budget")) || 0;
 
-    const monthExpenses = allExpenses.filter(e => {
-        const d = new Date(e.date + "T00:00:00");
-        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
-    });
+    const shamsiNow = getShamsiParts(now);
+    const range = getShamsiMonthRange(shamsiNow.year, shamsiNow.month);
+    const monthExpenses = allExpenses.filter(e => e.date >= range.start && e.date <= range.end);
     const monthTotal = monthExpenses.reduce((s, e) => s + e.amount, 0);
 
     if (q.includes("سلام") || q.includes("درود") || q.includes("هی")) {
@@ -604,7 +598,7 @@ function buildExpenseChart(expensesList) {
     };
 }
 
-// ===== بروزرسانی هنگام برگشت به صفحه =====
+// ===== بروزرسانی خودکار هنگام برگشت به صفحه =====
 window.addEventListener("pageshow", function(event) {
     if (event.persisted) {
         tasks = JSON.parse(localStorage.getItem("tasks")) || [];
